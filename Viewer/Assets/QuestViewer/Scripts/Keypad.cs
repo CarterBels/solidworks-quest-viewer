@@ -376,8 +376,22 @@ public class Keypad : MonoBehaviour
         var t = Target;
         float scale = t != null ? t.Scale : 1f;
         bool trueSize = t == null || t.IsTrueSize;
-        scaleText.text = $"{scale * 100f:0}%";
-        scaleText.color = trueSize ? Green : Accent;
+        string scaleLine = $"{scale * 100f:0}%";
+        var scaleColor = trueSize ? Green : Accent;
+        // Once a model is here its full name takes the top line (shrunk to fit, on two lines if long) and the scale
+        // moves to the small line below, where receiving and other messages also show.
+        bool named = host != null && host.HasModel && !string.IsNullOrEmpty(host.CurrentName);
+        if (named)
+        {
+            string name = TwoLines(host.CurrentName);
+            SetFitted(scaleText, name, name.IndexOf('\n') >= 0 ? 0.0012f : 0.0016f); // two lines: smaller, to clear the line below
+            scaleText.color = Color.white;
+        }
+        else
+        {
+            SetFitted(scaleText, scaleLine, 0.0022f);
+            scaleText.color = scaleColor;
+        }
 
         string info;
         var color = new Color(1f, 1f, 1f, 0.8f);
@@ -402,7 +416,8 @@ public class Keypad : MonoBehaviour
         {
             if (server == null) server = FindAnyObjectByType<ModelServer>();
             // The model's name (the address and code are on the settings page's connection screen).
-            info = host != null && host.HasModel ? host.CurrentName : "No model yet\naddress and code: gear";
+            if (named) { info = scaleLine; color = scaleColor; }
+            else info = "No model yet\naddress and code: gear";
         }
         if (connectionText != null)
         {
@@ -412,6 +427,28 @@ public class Keypad : MonoBehaviour
         }
         infoText.text = Fit(info, 19);
         infoText.color = color;
+    }
+
+    const float DisplayTextWidth = 2 * Pitch - 0.01f;
+
+    /// Sets the text and shrinks it until it fits the display's width (re-checked every frame, as the text mesh
+    /// is rebuilt after the text changes).
+    static void SetFitted(TextMesh t, string text, float maxSize)
+    {
+        if (t.text != text) { t.text = text; t.characterSize = maxSize; return; }
+        var r = t.GetComponent<MeshRenderer>();
+        float w = r != null ? r.localBounds.size.x : 0f;
+        if (w > DisplayTextWidth && w > 1e-5f) t.characterSize *= DisplayTextWidth / w;
+    }
+
+    /// A long name on two lines, split at the space nearest the middle.
+    static string TwoLines(string s)
+    {
+        if (s.Length <= 18) return s;
+        int best = -1, mid = s.Length / 2;
+        for (int i = 0; i < s.Length; i++)
+            if (s[i] == ' ' && (best < 0 || Mathf.Abs(i - mid) < Mathf.Abs(best - mid))) best = i;
+        return best > 0 ? s.Substring(0, best) + "\n" + s.Substring(best + 1) : s;
     }
 
     /// Keeps the display tidy: at most two lines of 'width' characters.
