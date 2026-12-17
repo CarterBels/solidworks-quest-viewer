@@ -38,6 +38,7 @@ public class ControlsPanel : MonoBehaviour
 
     static readonly Dictionary<string, Card> Cards = new Dictionary<string, Card>
     {
+        ["SEND"] = new Card("SEND / RESEND", "Asks SolidWorks to send the open model. Once a model is here it says RESEND and sends it again, even if SolidWorks thinks nothing changed.", "top left, beside the screen (both pages)", "send this to the Quest"),
         ["RESET"] = new Card("RESET", "Brings the model back in front of you at 100%.", "main page", "reset, recenter", "", "A or X"),
         ["INSPECT"] = new Card("INSPECT", "Touch a part with a fingertip to see its specs on the holo-screen. Touch it twice quickly to isolate it (the rest turns X-ray).", "main page", "inspect", "touch a part; twice to isolate"),
         ["CUT"] = new Card("CUT", "Section cut: a frame cuts away everything on one side of it.", "main page", "cut, section cut", "pinch the frame to move or tilt it"),

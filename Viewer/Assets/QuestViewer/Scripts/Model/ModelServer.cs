@@ -47,12 +47,13 @@ public class ModelServer : MonoBehaviour
         || (DateTime.UtcNow - new DateTime(Interlocked.Read(ref lastPollTicks), DateTimeKind.Utc)).TotalSeconds < 5;
 
     /// Asks the extension to send the Onshape tab you used last. False if no extension is listening.
-    public bool RequestSend()
+    /// force: send even if SolidWorks thinks the headset already has this version ("resend"; SolidWorks fork).
+    public bool RequestSend(bool force = false)
     {
         if (!ExtensionListening) return false;
         lock (commandLock)
         {
-            commands.Add(("send", DateTime.UtcNow));
+            commands.Add((force ? "resend" : "send", DateTime.UtcNow));
             var s = commandSignal;
             commandSignal = NewSignal();
             s.TrySetResult(true);

@@ -76,6 +76,9 @@ commits). It installs as a separate app, *SolidWorks Quest Viewer*, with its own
   a full circle strikes it through and stops it. The gear (*"Marvin,
   settings"*) opens the options: HOLO, STYLE (solid / X-ray), BOX, FIXED, the spawn distance (1-5 ft), the CONNECTION
   screen and a brightness slider (lighting is always shaded, a little darker than upstream).
+- **SEND / RESEND** at the top left of the keypad, beside the display: asks SolidWorks to send the open model, and
+  once one is loaded resends it even if SolidWorks thinks nothing changed (needs the add-in from the same version).
+- A model or the starting cube that would appear in or on the keypad moves off it to your right.
 - *"Marvin, tablet"* (or *"keypad"*) brings the keypad back to where it first appears; RESET still leaves it alone.
 - While no model is loaded, a small panel under the starting cube credits the upstream project (also at the bottom of
   the CONTROLS screen).

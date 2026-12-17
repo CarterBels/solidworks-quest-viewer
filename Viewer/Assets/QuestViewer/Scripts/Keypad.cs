@@ -27,7 +27,7 @@ public class Keypad : MonoBehaviour
     const float DisplayY = 0.052f;
     const float GripWidth = 0.03f;
 
-    KeypadButton holo, style, explode, turntable, cut, fixedScale, inspect, reset, lockButton, grabBox, isolate, lockPart, moveButton, fixPart, gear, controls;
+    KeypadButton holo, style, explode, turntable, cut, fixedScale, inspect, reset, lockButton, grabBox, isolate, lockPart, moveButton, fixPart, gear, controls, send;
     Transform mainPage, settingsPage;
     bool settingsOpen;
     KeypadSlider brightness;
@@ -85,18 +85,22 @@ public class Keypad : MonoBehaviour
             grab.size = new Vector3(GripWidth + 0.012f, plateSize.y, 0.04f);
         }
 
-        // Display: a dark screen with the scale and a status line.
+        // Display: a dark screen with the scale and a status line, over the right two columns (the user's right is
+        // local -X); SEND / RESEND takes the left one (SolidWorks fork).
+        const float screenX = -Pitch * 0.5f;
         var screen = GameObject.CreatePrimitive(PrimitiveType.Quad);
         Destroy(screen.GetComponent<Collider>());
         screen.name = "Screen";
         screen.transform.SetParent(transform, false);
-        screen.transform.localPosition = new Vector3(0f, DisplayY, 0.0062f);
+        screen.transform.localPosition = new Vector3(screenX, DisplayY, 0.0062f);
         screen.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
-        screen.transform.localScale = new Vector3(3 * Pitch - 0.004f, 0.04f, 1f);
+        screen.transform.localScale = new Vector3(2 * Pitch - 0.004f, 0.04f, 1f);
         screen.GetComponent<Renderer>().sharedMaterial = NewUnlit(new Color(0.01f, 0.03f, 0.04f));
-        scaleText = KeypadButton.MakeText(transform, "100%", new Vector3(0f, DisplayY + 0.007f, 0.0066f), 0.0022f, Accent);
+        scaleText = KeypadButton.MakeText(transform, "100%", new Vector3(screenX, DisplayY + 0.007f, 0.0066f), 0.0022f, Accent);
         scaleText.fontStyle = FontStyle.Bold;
-        infoText = KeypadButton.MakeText(transform, "", new Vector3(0f, DisplayY - 0.011f, 0.0066f), 0.00075f, Color.white);
+        infoText = KeypadButton.MakeText(transform, "", new Vector3(screenX, DisplayY - 0.011f, 0.0066f), 0.00075f, Color.white);
+        send = KeypadButton.Create(transform, new Vector3(Pitch, DisplayY, 0f), "SEND", capMat, SendModel, this);
+        byLabel["SEND"] = send;
 
         mainPage = new GameObject("MainPage").transform;
         mainPage.SetParent(transform, false);
@@ -222,6 +226,16 @@ public class Keypad : MonoBehaviour
         foreach (var g in new[] { model, placeholder })
             if (g != null && g.allowScale && !g.IsTrueSize) g.ResetScale();
         Status.Info("Fixed scale\n100%, scaling is off", 2f);
+    }
+
+    /// SEND: asks SolidWorks to send the open model, like "Marvin, send this to the Quest". Once a model is here it
+    /// says RESEND and sends it again even if SolidWorks thinks the headset already has this version.
+    void SendModel()
+    {
+        if (server == null) server = FindAnyObjectByType<ModelServer>();
+        bool resend = host != null && host.HasModel;
+        if (server != null && server.RequestSend(resend)) Status.Busy(resend ? "Asking SolidWorks to resend…" : "Asking SolidWorks to send…");
+        else Status.Error("SolidWorks isn't connected\nOpen SolidWorks with the Quest add-in");
     }
 
     /// LOCK on: the model stays put (no grabbing, pushing or throwing), so a casual flick can't send it flying.
@@ -351,6 +365,7 @@ public class Keypad : MonoBehaviour
         var focus = PartInfoPanel.Focus;
         bool pinned = focus != null && focus.Pinned;
         if (lockPart != null) lockPart.SetState(pinned ? "ON" : "OFF", pinned);
+        if (send != null) send.SetTitle(host != null && host.HasModel ? "RESEND" : "SEND"); // switches once a model is here
         if (spawnText != null) spawnText.text = $"SPAWN\n{SpawnInFront.SpawnFeet:0.#} ft";
         // Dependent buttons appear once what they depend on is on (and stay while they are on themselves).
         ShowIf(isolate, ViewModes.Explode || ViewModes.Isolate);
@@ -395,7 +410,7 @@ public class Keypad : MonoBehaviour
             connectionText.text = server != null ? "CONNECTION\n" + server.PairingInfo.Replace("pair code ", "code ") : "CONNECTION\nnot ready";
             connectionText.color = Accent;
         }
-        infoText.text = Fit(info, 28);
+        infoText.text = Fit(info, 19);
         infoText.color = color;
     }
 
@@ -460,6 +475,14 @@ public class KeypadButton : MonoBehaviour
     Material ledMat;
     float pressedAt = -10f;
     bool on;
+
+    /// Changes the word on the cap (its label for voice and help stays the same), e.g. SEND -> RESEND.
+    public void SetTitle(string text)
+    {
+        if (title == null || title.text == text) return;
+        title.text = text;
+        title.characterSize = 0.00088f * Mathf.Min(1f, 8f / text.Length);
+    }
 
     /// A single big symbol (the SPAWN – and +), centred, instead of a word label.
     public void UseBigSymbol()

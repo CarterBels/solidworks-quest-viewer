@@ -326,9 +326,15 @@ public class QuestAddin : ISwAddin
                             Report("connected" + (Grouping.ViewerHandlesManyParts ? " (viewer handles many parts)" : ""));
                             state = "connected";
                         }
-                        if (commands.Contains("send"))
+                        if (commands.Contains("resend"))
                         {
-                            Log.Write("Voice: send");
+                            // The headset's RESEND button: send even if it already has this version.
+                            Log.Write("Headset: resend");
+                            ui.BeginInvoke(new Action(() => Send(true, false)));
+                        }
+                        else if (commands.Contains("send"))
+                        {
+                            Log.Write("Headset: send");
                             ui.BeginInvoke(new Action(() => Send(false, false)));
                         }
                     }
